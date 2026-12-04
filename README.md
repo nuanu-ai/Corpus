@@ -61,7 +61,7 @@ The Next.js app handles the interface, authentication, API, and workflow orchest
 ```bash
 git clone https://github.com/nuanu-ai/Corpus.git
 cd Corpus
-nvm use                       # or use your preferred Node.js version manager
+nvm install                   # or install Node.js 22 with your preferred version manager
 npm ci
 cp .env.example .env.local
 ```
@@ -94,6 +94,8 @@ npm run dev
 ```
 
 Open **[localhost:3000](http://localhost:3000)** and create an account. Upload a `.txt` or `.md` document and wait for processing before searching its contents. The outbox worker runs once per minute; the local Inngest console is at [localhost:8288](http://localhost:8288).
+
+Use the [first-answer example](docs/first-answer.md) to check that your workspace can answer a payment question and link to the relevant documents.
 
 The example uses real local authentication with demo mode disabled. The supervisor creates isolated company stores under `data/companies` and starts their services; `storage` holds uploaded files. Both directories are ignored by Git. Keep their contents when restarting.
 
