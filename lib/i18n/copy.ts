@@ -717,6 +717,7 @@ const APP_COPY = {
           },
         },
         onboarding: {
+          openingMessage: "Let's get started",
           starterDefault: "What do you want me to answer first?",
           profileDefault: "Tell me about your company.",
           profileSaved: "✓ Saved.",
@@ -1470,6 +1471,7 @@ const APP_COPY = {
           },
         },
         onboarding: {
+          openingMessage: "Поехали",
           starterDefault: "На что мне ответить первым делом?",
           profileDefault: "Расскажите о вашей компании.",
           profileSaved: "✓ Сохранено.",
@@ -2223,6 +2225,7 @@ const APP_COPY = {
           },
         },
         onboarding: {
+          openingMessage: "Mari kita mulai",
           starterDefault: "Apa yang ingin Anda saya jawab lebih dulu?",
           profileDefault: "Ceritakan tentang perusahaan Anda.",
           profileSaved: "✓ Tersimpan.",
