@@ -1,0 +1,6 @@
+# PDF and image reader versions used in the extraction tests.
+pdfplumber==0.11.11
+pdfminer.six==20260107
+Pillow==13.0.0
+pypdfium2==5.15.2
+charset-normalizer==3.5.3

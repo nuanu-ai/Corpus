@@ -1199,7 +1199,8 @@ async function withCompanyDbTool(input: {
 
   try {
     const result = await callMcpTool(client, input.toolName, input.args);
-    return parseMcpContent(result);
+    const payload = parseMcpContent(result.content);
+    return result.isError === true ? toolError(payload) : toolResult(payload);
   } finally {
     await client.close().catch(() => {});
   }
@@ -3057,7 +3058,7 @@ function createAgentMcpServer(context: {
         if (!membership) {
           return toolError({ error: "company_id is required or not accessible", status: 400 });
         }
-        const payload = await withCompanyDbTool({
+        return await withCompanyDbTool({
           membership,
           apiKey,
           toolName: "query_entities",
@@ -3069,7 +3070,6 @@ function createAgentMcpServer(context: {
             view: resolveAgentSafeEntityView("api_key", args.view),
           },
         });
-        return toolResult(payload);
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
       }
@@ -3098,7 +3098,7 @@ function createAgentMcpServer(context: {
         if (!membership) {
           return toolError({ error: "company_id is required or not accessible", status: 400 });
         }
-        const payload = await withCompanyDbTool({
+        return await withCompanyDbTool({
           membership,
           apiKey,
           toolName: "query_entities",
@@ -3110,7 +3110,6 @@ function createAgentMcpServer(context: {
             view: resolveAgentSafeEntityView("api_key", args.view),
           },
         });
-        return toolResult(payload);
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
       }
@@ -3140,7 +3139,7 @@ function createAgentMcpServer(context: {
         if (!membership) {
           return toolError({ error: "company_id is required or not accessible", status: 400 });
         }
-        const payload = await withCompanyDbTool({
+        return await withCompanyDbTool({
           membership,
           apiKey,
           toolName: "search_entities",
@@ -3153,7 +3152,6 @@ function createAgentMcpServer(context: {
             view: resolveAgentSafeEntityView("api_key", args.view),
           },
         });
-        return toolResult(payload);
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
       }
@@ -3183,7 +3181,7 @@ function createAgentMcpServer(context: {
         if (!membership) {
           return toolError({ error: "company_id is required or not accessible", status: 400 });
         }
-        const payload = await withCompanyDbTool({
+        return await withCompanyDbTool({
           membership,
           apiKey,
           toolName: "search_entities",
@@ -3196,7 +3194,6 @@ function createAgentMcpServer(context: {
             view: resolveAgentSafeEntityView("api_key", args.view),
           },
         });
-        return toolResult(payload);
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
       }
@@ -3233,7 +3230,7 @@ function createAgentMcpServer(context: {
         if (!entityId) {
           return toolError({ error: "qualified_id or id is required", status: 400 });
         }
-        const payload = await withCompanyDbTool({
+        return await withCompanyDbTool({
           membership,
           apiKey,
           toolName: "get_entity",
@@ -3243,7 +3240,6 @@ function createAgentMcpServer(context: {
             view: resolveAgentSafeEntityView("api_key", args.view),
           },
         });
-        return toolResult(payload);
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
       }
@@ -3280,7 +3276,7 @@ function createAgentMcpServer(context: {
         if (!entityId) {
           return toolError({ error: "qualified_id or id is required", status: 400 });
         }
-        const payload = await withCompanyDbTool({
+        return await withCompanyDbTool({
           membership,
           apiKey,
           toolName: "get_entity",
@@ -3290,7 +3286,6 @@ function createAgentMcpServer(context: {
             view: resolveAgentSafeEntityView("api_key", args.view),
           },
         });
-        return toolResult(payload);
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
       }

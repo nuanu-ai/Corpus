@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import { randomUUID, timingSafeEqual } from "crypto";
 import { mkdir } from "fs/promises";
 import { join } from "path";
-import simpleGit from "simple-git";
+import { simpleGit } from "simple-git";
 
 import type { RepoHandle, FileChange, AuthorInfo } from "../git/types.js";
 import type { InternalServiceSecretMap } from "../internal-auth.js";

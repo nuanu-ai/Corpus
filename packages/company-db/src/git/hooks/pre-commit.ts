@@ -1,4 +1,4 @@
-import simpleGit from "simple-git";
+import { simpleGit } from "simple-git";
 import { parseQmd } from "../../qmd/parser.js";
 import { readFile } from "../repo-manager.js";
 import type { RepoHandle } from "../types.js";

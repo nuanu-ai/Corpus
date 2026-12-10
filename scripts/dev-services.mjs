@@ -1,6 +1,6 @@
 import nextEnv from "@next/env";
 import { spawn } from "node:child_process";
-import { resolve } from "node:path";
+import { getInngestBinary } from "./inngest-cli.mjs";
 
 nextEnv.loadEnvConfig(process.cwd(), true);
 if (process.env.NODE_ENV === "production" || process.env.INNGEST_DEV !== "1") {
@@ -13,11 +13,12 @@ for (const url of [app, events]) {
     throw new Error("Local development services require localhost URLs.");
   }
 }
+const inngestBinary = await getInngestBinary();
 const children = [
   spawn(process.execPath, ["--import", "tsx", "scripts/company-db-supervisor.ts"], {
     stdio: "inherit", detached: true,
   }),
-  spawn(resolve("node_modules/.bin/inngest"), [
+  spawn(inngestBinary, [
     "dev", "--host", "127.0.0.1", "--port", events.port || "8288",
     "--connect-gateway-port", String(Number(events.port || 8288) + 1),
     "--connect-gateway-grpc-port", String(Number(events.port || 8288) + 2),

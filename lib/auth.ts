@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt, mcp } from "better-auth/plugins";
 import { db } from "./db";
@@ -80,6 +81,14 @@ export const auth = betterAuth({
   ],
   databaseHooks: {
     user: {
+      update: {
+        before: async (changes) => {
+          // Account provisioning sets the tier at signup; profile edits cannot change it.
+          if (Object.hasOwn(changes, "tier")) {
+            throw new APIError("FORBIDDEN", { message: "Account tier is managed by the server" });
+          }
+        },
+      },
       create: {
         after: async (user) => {
           const companyName = `${user.name}'s Company`;

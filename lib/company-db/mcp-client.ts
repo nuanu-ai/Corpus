@@ -116,9 +116,8 @@ export async function callMcpTool(
   client: Client,
   name: string,
   args: Record<string, unknown>,
-): Promise<unknown> {
-  const result = await client.callTool({ name, arguments: args });
-  return result.content;
+) {
+  return client.callTool({ name, arguments: args });
 }
 
 /**

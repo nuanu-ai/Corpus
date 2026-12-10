@@ -707,17 +707,11 @@ const SaveProfileFieldToolUI = makeAssistantToolUI<
  * `useAui()` resolves. Replaces the earlier page-level DOM-mutation bridge,
  * which sat outside the provider and could not reach the composer state.
  */
-/** Localized opener appended as the first user turn to kick off onboarding. */
-function greetingOpener(): string {
-  const lang = (typeof navigator !== "undefined" ? navigator.language : "en")
-    .toLowerCase();
-  return lang.startsWith("ru") ? "Поехали" : "Let's get started";
-}
-
 function OnboardingAutostart() {
   const aui = useAui();
   const submit = useComposerSubmit();
   const t = useOnboardingCopy();
+  const openingMessage = t.openingMessage;
   const firedRef = useRef(false);
   // When the onboarding-status probe fails (or the thread never becomes ready)
   // we cannot safely auto-greet, but silently skipping leaves a slow/offline
@@ -729,10 +723,10 @@ function OnboardingAutostart() {
     setShowStartSetup(false);
     firedRef.current = true;
     try {
-      aui.thread().append(greetingOpener());
+      aui.thread().append(openingMessage);
     } catch {
       // Thread not ready yet — fall back to the composer submit path.
-      submit(greetingOpener());
+      submit(openingMessage);
     }
   };
 
@@ -801,7 +795,7 @@ function OnboardingAutostart() {
             return true;
           }
           firedRef.current = true;
-          aui.thread().append(greetingOpener());
+          aui.thread().append(openingMessage);
           return true;
         } catch {
           return false;
@@ -823,7 +817,7 @@ function OnboardingAutostart() {
       cancelled = true;
       if (interval != null) window.clearInterval(interval);
     };
-  }, [aui, submit]);
+  }, [aui, openingMessage, submit]);
 
   if (showStartSetup) {
     return (

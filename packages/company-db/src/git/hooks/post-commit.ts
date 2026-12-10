@@ -1,4 +1,4 @@
-import simpleGit from "simple-git";
+import { simpleGit } from "simple-git";
 import { mkdir, appendFile } from "fs/promises";
 import { basename, join, dirname } from "path";
 import { createIndexDb, closeIndexDb } from "../../index/schema.js";

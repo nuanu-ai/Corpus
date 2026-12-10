@@ -2,7 +2,7 @@ import type Database from "better-sqlite3";
 import type { RepoHandle } from "../git/types.js";
 import { parseQmd } from "../qmd/parser.js";
 import { readFile, listFiles, getCommitSha } from "../git/repo-manager.js";
-import simpleGit from "simple-git";
+import { simpleGit } from "simple-git";
 
 // ---------------------------------------------------------------------------
 // Types
