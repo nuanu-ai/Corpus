@@ -1,4 +1,4 @@
-import simpleGit from "simple-git";
+import { simpleGit } from "simple-git";
 import { mkdir, readFile as fsReadFile, writeFile, access, rm } from "fs/promises";
 import { join, resolve } from "path";
 import { glob } from "tinyglobby";
