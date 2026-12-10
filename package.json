@@ -23,7 +23,7 @@
       "zod": "4.6.7"
     },
     "basic-ftp": "6.2.6",
-    "tar@>=7 <8": "8.0.2",
+    "tar@>=7 <8": "8.1.7",
     "glob": "14.0.9"
   },
   "scripts": {
@@ -56,7 +56,7 @@
     "@swc/helpers": "0.5.23",
     "ai": "^6.0.161",
     "apify-client": "^2.23.3",
-    "better-auth": "1.7.30",
+    "better-auth": "1.6.35",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "docx": "^9.6.1",
