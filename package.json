@@ -15,15 +15,11 @@
     "tsup": {
       "esbuild": "0.28.2"
     },
-    "inngest-cli": {
-      "adm-zip": "0.6.1"
-    },
     "cross-spawn@>=7 <8": "7.1.2",
     "inngest": {
       "zod": "4.6.7"
     },
     "basic-ftp": "6.2.6",
-    "tar@>=7 <8": "8.1.7",
     "glob": "14.0.9"
   },
   "scripts": {
@@ -94,7 +90,6 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
-    "inngest-cli": "1.53.0",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
