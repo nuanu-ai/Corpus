@@ -33,9 +33,17 @@ export async function getInngestBinary() {
   const staging = await mkdtemp(join(cache, ".download-"));
   try {
     const file = `inngest_${version}_${target}.${windows ? "zip" : "tar.gz"}`;
-    const url = `https://github.com/inngest/inngest/releases/download/v${version}/${file}`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(180_000) });
-    if (!response.ok) throw new Error(`Inngest download returned HTTP ${response.status}`);
+    const mirrors = [
+      `https://cli.inngest.com/artifact/v${version}/${file}`,
+      `https://github.com/inngest/inngest/releases/download/v${version}/${file}`,
+    ];
+    let response;
+    for (const url of mirrors) {
+      response = await fetch(url, { signal: AbortSignal.timeout(180_000) }).catch(() => undefined);
+      if (response?.ok) break;
+      await response?.body?.cancel();
+    }
+    if (!response?.ok) throw new Error(`Cannot download the Inngest release for ${target}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     if (createHash("sha256").update(bytes).digest("hex") !== digests[target]) {
       throw new Error("Inngest release checksum mismatch");
