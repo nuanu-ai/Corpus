@@ -118,7 +118,7 @@ describe("bounded index analysis", () => {
     seed(1200);
     db.exec("UPDATE entities SET domain='misc',status='pending' WHERE qualified_id='sample-1199'");
     const service = createQueryService(db, {
-      ...policy, roles: { owner: { ...policy.roles.owner, domains: ["documents"] } },
+      ...policy, roles: { ...policy.roles, owner: { ...policy.roles.owner, domains: ["documents"] } },
     });
     const result = service.analyze(caller, { domain: "documents", query: "renewal", status: "pending" });
     expect(result).toMatchObject({ coverage: "complete", matched_entities: 1 });
