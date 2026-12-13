@@ -330,6 +330,28 @@ function contextPackIntentForCompanyDbDomain(input: {
   return "general";
 }
 
+// Restrict routing to inventory requests without additional conditions. Passing
+// prose to literal full-text search or dropping qualifiers would change totals.
+function matchIndexInventory(request: string) {
+  const text = request.toLowerCase().replace(/\s+/g, " ").trim();
+  const en = text.match(
+    /^(?:count|group|break down|summarize) (?:all )?(?:indexed )?(?:(legal|governance|tax) )?(?:records|documents|files|entities) by (type|status|domain)[.?!]?$/,
+  );
+  if (en) return { domain: en[1], groupBy: en[2] };
+  const ru = text.match(
+    /^(?:посчитай|сгруппируй|разбей) (?:все )?(юридические )?(?:записи|документы|файлы) по (типам|статусам|доменам)[.?!]?$/u,
+  );
+  if (ru) return {
+    domain: ru[1] ? "legal" : undefined,
+    groupBy: ru[2] === "типам" ? "type" : ru[2] === "статусам" ? "status" : "domain",
+  };
+  const id = text.match(
+    /^(?:hitung|kelompokkan) (?:semua )?(?:dokumen|catatan|berkas)( hukum| legal)? berdasarkan (jenis|status|domain)[.?!]?$/,
+  );
+  if (id) return { domain: id[1] ? "legal" : undefined, groupBy: id[2] === "jenis" ? "type" : id[2] };
+  return null;
+}
+
 function inferCompanyDbDomain(input: {
   request: string;
   isFinanceIntent: boolean;
@@ -932,7 +954,8 @@ export function resolveWorkflow(input: ResolveWorkflowInput): WorkflowResolution
 
   const requiredScopes = ["company_db.read"];
   const missingScopes = requiredScopes.filter((scope) => !input.scopes.includes(scope as ApiKeyScope));
-  const companyDbDomain = inferCompanyDbDomain({ request, isFinanceIntent });
+  const inventory = matchIndexInventory(request);
+  const companyDbDomain = inventory?.domain ?? inferCompanyDbDomain({ request, isFinanceIntent });
   const accessGuard = resolveInheritedAccessGuard({
     membership: resolvedMembership,
     requiredDomains: companyDbDomain ? [companyDbDomain] : [],
@@ -1019,16 +1042,17 @@ export function resolveWorkflow(input: ResolveWorkflowInput): WorkflowResolution
       }),
     });
   }
-  const searchArgs: Record<string, unknown> = {
-    company_id: requestedCompanyId,
-    query: request,
-  };
+  const searchArgs: Record<string, unknown> = inventory
+    ? { company_id: requestedCompanyId, group_by: inventory.groupBy }
+    : { company_id: requestedCompanyId, query: request };
   if (companyDbDomain) searchArgs.domain = companyDbDomain;
   return {
     version: 1,
     status: missingScopes.length > 0 ? "blocked" : "runnable",
     workflow: "company_db",
-    reason: isKnowledgeLookup
+    reason: inventory
+      ? "Aggregate the indexed collection on the server and inspect coverage before reporting counts."
+      : isKnowledgeLookup
       ? "This request is asking for compact company knowledge, documents, or evidence, so Company-DB is the primary path."
       : "No stronger live-system or finance-report signal was detected, so start with the compact Company-DB surface.",
     confidence: isKnowledgeLookup ? "high" : "medium",
@@ -1043,7 +1067,7 @@ export function resolveWorkflow(input: ResolveWorkflowInput): WorkflowResolution
     recommendedCall: {
       method: "POST",
       endpoint: buildEndpoint(baseUrl, "/api/agent/mcp"),
-      tool: "search_company_entities",
+      tool: inventory ? "analyze_company_entities" : "search_company_entities",
       args: searchArgs,
     },
     contextPack: buildContextPackHint({

@@ -40,7 +40,7 @@ const HEAVY_FRONTMATTER_KEYS = new Set([
   "source_lineage",
 ]);
 
-const DEFAULT_EXCLUDED_TYPES = new Set([
+export const DEFAULT_EXCLUDED_TYPES = new Set([
   "statement_lines_technical",
 ]);
 
@@ -177,7 +177,7 @@ function normalizeReportType(value: string): string {
   return value.trim().toLowerCase().replace(/-/g, "_");
 }
 
-function rowToResult(row: Record<string, unknown>): EntityResult {
+export function rowToResult(row: Record<string, unknown>): EntityResult {
   return {
     qualifiedId: row.qualified_id as string,
     type: row.type as string,
@@ -913,7 +913,7 @@ export function getEntityStats(db: Database.Database): EntityStats {
  * token in double quotes so they're treated as literal terms, and escape
  * any embedded double quotes.
  */
-function sanitizeFts5Query(raw: string): string {
+export function sanitizeFts5Query(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '""';
 

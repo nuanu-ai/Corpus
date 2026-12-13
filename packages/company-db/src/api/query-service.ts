@@ -1,4 +1,6 @@
 import type Database from "better-sqlite3";
+import { analyzeIndex } from "./analyze-index.js";
+import type { AnalysisInput } from "./analysis-input.js";
 
 import type { Caller, PolicyConfig } from "./policy-engine.js";
 import { evaluateAccess } from "./policy-engine.js";
@@ -10,6 +12,7 @@ import type { SemanticSearchRuntime } from "../semantic/runtime.js";
 // ── Types ────────────────────────────────────────────────────────────────
 
 export interface QueryService {
+  analyze(caller: Caller, input: AnalysisInput): ReturnType<typeof analyzeIndex>;
   query(caller: Caller, filters: QueryFilters): EntityResult[];
   getEntity(caller: Caller, qualifiedId: string, view?: EntityView): EntityResult | null;
   search(caller: Caller, query: string, options?: { domain?: string; view?: EntityView; limit?: number }): EntityResult[];
@@ -274,6 +277,16 @@ export function createQueryService(
   }
 
   return {
+    analyze(caller, input) {
+      const domain = normalizeDomainForPolicy(input.domain);
+      if (!evaluateAccess(caller, { domain }, policy).allowed) {
+        throw new Error("Analysis scope denied");
+      }
+      return analyzeIndex(db, input, expandDomainAliases(domain), row =>
+        filterResults([row], caller, policy)[0],
+      );
+    },
+
     query(caller: Caller, filters: QueryFilters): EntityResult[] {
       const requestedDomain = normalizeDomainForQuery(filters.domain);
 

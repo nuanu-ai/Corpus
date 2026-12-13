@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "http";
 import YAML from "yaml";
 import { z } from "zod";
+import { analysisFields } from "./analysis-input.js";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -52,12 +53,14 @@ function readHeaderValue(value: string | string[] | undefined): string | undefin
 function extractCaller(
   req: IncomingMessage,
   serviceSecrets: InternalServiceSecretMap,
+  body: Buffer,
 ): Caller | null {
   const signed = verifySignedInternalRequest({
     headers: req.headers,
     serviceSecrets,
     method: req.method ?? "GET",
     path: req.url ?? "/mcp",
+    body,
   });
 
   if (signed && signed.callerId && signed.callerRole && VALID_ROLES.has(signed.callerRole)) {
@@ -221,6 +224,22 @@ function createMcpServer(
     name: "company-db",
     version: "0.0.1",
   });
+
+  server.registerTool(
+    "analyze_entities",
+    {
+      description: "Aggregate authorized indexed records and return bounded evidence in one read.",
+      inputSchema: analysisFields,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      try {
+        return toolResult(queryService.analyze(caller, args));
+      } catch {
+        return toolError("Index analysis unavailable or access denied. Check scope and filters.");
+      }
+    },
+  );
 
   server.registerTool(
     "query_entities",
@@ -752,12 +771,34 @@ export async function startMcpHttpServer(
         return;
       }
 
-      const caller = extractCaller(req, serviceSecrets);
+      // Verify the identical bytes that will be dispatched to the MCP handler.
+      const chunks: Buffer[] = [];
+      let length = 0;
+      for await (const chunk of req) {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        length += buffer.length;
+        if (length > 2 * 1024 * 1024) {
+          sendJsonRpcError(res, 413, "Request body too large", -32600);
+          return;
+        }
+        chunks.push(buffer);
+      }
+      const rawBody = Buffer.concat(chunks);
+      const caller = extractCaller(req, serviceSecrets, rawBody);
       if (!caller) {
         sendJsonRpcError(res, 401, "Unauthorized", -32001);
         return;
       }
 
+      let parsedBody: unknown;
+      if (rawBody.length > 0) {
+        try {
+          parsedBody = JSON.parse(rawBody.toString("utf8"));
+        } catch {
+          sendJsonRpcError(res, 400, "Invalid JSON", -32700);
+          return;
+        }
+      }
       const mcpServer = createMcpServer(
         caller,
         opts.queryService,
@@ -774,7 +815,7 @@ export async function startMcpHttpServer(
         void transport.close().catch(() => {});
         void mcpServer.close().catch(() => {});
       });
-      await transport.handleRequest(req, res);
+      await transport.handleRequest(req, res, parsedBody);
     } catch (error) {
       console.error("[company-db] MCP request failed:", error);
       sendJsonRpcError(res, 500, "Internal server error", -32603);

@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { analysisFields } from "@/packages/company-db/src/api/analysis-input";
 import { and, count, eq, sql } from "drizzle-orm";
 
 import {
@@ -289,6 +290,7 @@ const CHATGPT_EMPLOYEE_ALLOWED_TOOLS = new Set([
   "call_connector_action",
   "get_company_file",
   "query_company_entities",
+  "analyze_company_entities",
   "search_company_entities",
   "get_company_entity",
 ]);
@@ -1056,6 +1058,7 @@ export function requireAgentMcpCompanyDbInheritedAccess(input: {
         "file",
       );
       return;
+    case "analyze_entities":
     case "query_entities":
     case "search_entities":
       requireCompanyDbDomainForMembership(
@@ -1200,7 +1203,18 @@ async function withCompanyDbTool(input: {
   try {
     const result = await callMcpTool(client, input.toolName, input.args);
     const payload = parseMcpContent(result.content);
-    return result.isError === true ? toolError(payload) : toolResult(payload);
+    if (result.isError === true) return toolError(payload);
+    if (input.toolName === "analyze_entities") {
+      // Text-only clients also need coverage and unabridged evidence identifiers.
+      if (!payload || typeof payload !== "object" || !("coverage" in payload)) {
+        return toolError({ error: "Invalid index analysis response" });
+      }
+      return {
+        content: [{ type: "text" as const, text: JSON.stringify(payload) }],
+        structuredContent: payload as Record<string, unknown>,
+      };
+    }
+    return toolResult(payload);
   } finally {
     await client.close().catch(() => {});
   }
@@ -1260,7 +1274,7 @@ function createAgentMcpServer(context: {
             "get_session",
             "resolve_workflow",
             "get_context_pack for source-map caveats and company-specific rules; it is guidance, not a substitute for Company-DB, report-job, or connector checks",
-            "search_company_entities first for historical/document-backed work; create_report_job only for explicit live finance reports; wait_for_report_job or get_report_job with bounded waiting until the artifact is ready; list_connectors only for explicit live/source-system requests",
+            "analyze_company_entities for bulk counts, breakdowns and shortlists without downloading files; search_company_entities first for individual historical/document-backed lookups; create_report_job only for explicit live finance reports; wait_for_report_job or get_report_job with bounded waiting until the artifact is ready; list_connectors only for explicit live/source-system requests",
             "open_company_app only for human handoff",
           ],
         },
@@ -3112,6 +3126,28 @@ function createAgentMcpServer(context: {
         });
       } catch (err) {
         return toolError({ error: err instanceof Error ? err.message : "Forbidden" });
+      }
+    },
+  );
+
+  server.registerTool(
+    "analyze_company_entities",
+    {
+      description:
+        "For large collections, count and group accessible indexed records in one call before fetching files. Use literal keywords or omit query for an inventory. Returns distinct linked document counts and ranked example IDs. Partial counts are lower bounds. Use get_company_entity for selected sources. Use report jobs for live finance.",
+      annotations: READ_ONLY_CLOSED_WORLD_TOOL_ANNOTATIONS,
+      inputSchema: { company_id: COMPANY_REF_INPUT_SCHEMA, ...analysisFields },
+    },
+    async ({ company_id, ...args }) => {
+      try {
+        const membership = resolveMembership(apiKey, accessibleCompanies, company_id ?? null);
+        if (!membership) {
+          return toolError({ error: "company_id is required or not accessible", status: 400 });
+        }
+        requireGrantedApiKeyScope(apiKey.scopes, "company_db.read");
+        return await withCompanyDbTool({ membership, apiKey, toolName: "analyze_entities", args });
+      } catch {
+        return toolError({ error: "Index analysis unavailable or access denied. Check scope and filters." });
       }
     },
   );
