@@ -1,4 +1,4 @@
-## Analyze indexed collections in one call
+# Analyze indexed collections in one call
 
 Ask the agent to count legal records by status, list the types of indexed
 records that mention a renewal, or shortlist a few examples before opening
@@ -13,6 +13,8 @@ files. Use the MCP tool `analyze_company_entities` with the selected company.
   "sample_limit": 3
 }
 ```
+
+For example, ask "Count all legal records by status" or "Hitung semua dokumen hukum berdasarkan status".
 
 Replace the example company ID with one from the session. Omit `query` for an
 inventory, or use literal keywords that must all match the full-text index.
