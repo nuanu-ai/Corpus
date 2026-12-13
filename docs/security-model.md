@@ -11,6 +11,14 @@ Corpus assumes company data is sensitive and tenant boundaries are mandatory.
 - Agent outputs cite retrieved evidence and must not turn missing or partial data into invented facts.
 - Human approval remains required for consequential exports or actions configured as approval-gated.
 
+## Company index analysis
+
+The internal MCP transport verifies the signature against the exact request
+body before dispatch and limits requests to 2 MiB. The application signs each
+request for the selected company and caller. The [analysis tool](mcp-index-analysis.md)
+applies the same access checks as individual entity queries before counting
+records or selecting examples. It accepts fixed read operations only.
+
 ## Deployment checklist
 
 - Generate unique secrets and store them outside the repository.
